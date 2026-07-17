@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPSC — Quy trình MV-03 · Giám sát tỷ lệ ký quỹ, Call margin & Bán giải chấp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1E3A5F; --blue:#2E75B6; --teal:#1A7B8A; --green:#1F7A4D; --orange:#C55A11;
+  --red:#B22222; --purple:#5B2D8E; --indigo:#3730A3; --gray:#6B7280;
+  --lblue:#D6E4F0; --lgreen:#D9EAD3; --lorange:#FCE4D6; --lred:#FDECEA;
+  --lpurple:#EDE7F6; --lindigo:#E0E7FF; --bg:#EEEDF7; --card:#F0F0F8; --border:#CBD5E1;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro','Segoe UI',sans-serif;background:var(--bg);min-height:100vh;color:#1a1a1a;font-size:14px}
+.header{background:linear-gradient(120deg,#10204a 0%,#1E3A5F 55%,#2E75B6 100%);padding:22px 32px 18px;color:#fff}
+.header-eyebrow{font-size:10px;opacity:.75;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;font-weight:700}
+.header-title{font-size:23px;font-weight:900;letter-spacing:-.5px}
+.header-sub{font-size:13px;opacity:.85;margin-top:5px}
+.tabs{margin-top:15px;display:flex;gap:8px;flex-wrap:wrap}
+.tab-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit}
+.tab-btn:hover{background:rgba(255,255,255,.15)}
+.tab-btn.active{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.6);font-weight:800}
+.body-wrap{padding:24px 28px}
+.tab-panel{display:none}
+.tab-panel.active{display:flex;gap:20px;width:100%;align-items:flex-start}
+#panel-phases.active,#panel-approval.active,#panel-handover.active{flex-direction:column}
+.card{background:#fff;border-radius:14px;padding:24px;box-shadow:0 2px 16px rgba(0,0,0,.08)}
+.hint-badge{background:var(--lindigo);border-radius:6px;padding:3px 10px;font-size:11px;color:var(--indigo);font-weight:700;display:inline-block;margin-bottom:18px;border:1px solid #c7d2fe}
+.sec-title{font-size:17px;font-weight:900;color:var(--navy);margin-bottom:4px}
+.sec-sub{font-size:13px;color:var(--gray);margin-bottom:18px}
+.flow-card{flex:0 0 600px;width:600px}
+.detail-card{flex:1;min-width:0;overflow:hidden;position:sticky;top:14px}
+.swimlane-wrap{display:flex;gap:0}
+.role-col{width:96px;flex-shrink:0;display:flex;flex-direction:column}
+.role-cell{display:flex;align-items:center;justify-content:flex-end;padding-right:10px;border-right:3px solid;font-size:10px;font-weight:800;text-align:right;line-height:1.3}
+.flow-col{flex:1;display:flex;flex-direction:column;align-items:center;padding-left:16px}
+.lane-marker{width:0;height:0}
+.node-start{background:linear-gradient(135deg,#1E3A5F,#2E75B6);border-radius:30px;padding:9px 22px;color:#fff;font-weight:900;font-size:12.5px;box-shadow:0 3px 14px rgba(46,117,182,.4);text-align:center;max-width:300px}
+.node-end{background:linear-gradient(135deg,#1F7A4D,#1A7B8A);border-radius:30px;padding:9px 22px;color:#fff;font-weight:900;font-size:12.5px;box-shadow:0 3px 14px rgba(31,122,77,.35);text-align:center}
+.node{border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .18s,box-shadow .18s;user-select:none;text-align:center;width:248px}
+.node:hover{transform:scale(1.03);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.node .nlabel{color:#fff;font-weight:700;font-size:12.5px;line-height:1.3}
+.node .nsub{color:#fff;opacity:.85;font-size:10.5px;margin-top:2px}
+.phase-label{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,var(--navy),var(--blue));color:#fff;border-radius:8px;padding:6px 14px;font-size:11px;font-weight:800;margin:10px 0;box-shadow:0 2px 8px rgba(30,58,95,.25)}
+.phase-num{background:rgba(255,255,255,.25);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900}
+.gate-badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 12px;box-shadow:0 2px 6px rgba(0,0,0,.13);margin-bottom:6px}
+.gate-num{background:rgba(255,255,255,.22);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#fff}
+.gate-label{color:#fff;font-weight:700;font-size:11px}
+.diamond-wrap{display:flex;flex-direction:column;align-items:center;position:relative}
+.diamond-outer{transform:rotate(45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.10)}
+.diamond-inner{transform:rotate(-45deg);text-align:center;padding:6px}
+.diamond-inner .dlabel{color:#fff;font-weight:700;font-size:11px;line-height:1.3}
+.arrow-down{display:flex;flex-direction:column;align-items:center}
+.arrow-label{font-size:10px;font-weight:700;margin-top:2px}
+.back-box{background:var(--lorange);border:1px solid rgba(197,90,17,.35);border-radius:8px;padding:6px 10px;font-size:10px;color:var(--orange);font-weight:700;text-align:center;width:120px}
+.back-box span{font-weight:400;display:block}
+.detail-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:10px 8px}
+.de-icon{font-size:40px}.de-title{font-weight:800;color:var(--navy);font-size:16px}.de-sub{color:var(--gray);font-size:13px;line-height:1.6}
+.step-list{width:100%;margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.step-list-item{background:var(--card);border-left:4px solid;border-radius:8px;padding:8px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .15s;text-align:left}
+.step-list-item:hover{background:#e2e8f0}
+.sli-title{font-weight:700;font-size:12.5px;color:var(--navy)}.sli-role{font-size:11px;color:var(--gray);margin-top:1px}
+.detail-content{display:none}.detail-content.active{display:block}
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.detail-title{font-size:18px;font-weight:900;margin-bottom:6px}
+.close-btn{background:var(--card);border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:18px;color:var(--gray);font-family:inherit;line-height:1;flex-shrink:0}
+.role-tag{display:inline-block;border-radius:4px;padding:2px 7px;font-size:10px;font-weight:800}
+.sla-tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:10.5px;font-weight:800;background:var(--lorange);color:var(--orange);margin-left:6px}
+.section-label{font-size:11px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;margin-top:18px}
+.activity-list{display:flex;flex-direction:column;gap:6px}
+.activity-item{display:flex;gap:10px;align-items:flex-start}
+.act-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff;flex-shrink:0;margin-top:1px}
+.act-text{font-size:13px;color:#374151;line-height:1.5}
+.doc-list{display:flex;flex-wrap:wrap;gap:6px}
+.doc-tag{border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700}
+.info-box{border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;line-height:1.5;border:1.5px solid}
+.gate-note{font-size:11px;color:var(--gray);margin-top:6px}
+.phases-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.phase-card{border-radius:12px;border:2px solid;padding:20px}
+.pc-badge{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 12px;margin-bottom:12px;font-size:11px;font-weight:800;color:#fff}
+.pc-title{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:8px}
+.pc-duration{font-size:11px;font-weight:700;margin-bottom:12px}
+.pc-items{display:flex;flex-direction:column;gap:5px}
+.pc-item{display:flex;gap:8px;font-size:12px;color:#374151}
+.pc-dot{flex-shrink:0;margin-top:3px;width:7px;height:7px;border-radius:50%}
+.pc-docs{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.pc-docs-title{font-size:10px;font-weight:800;color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+.pc-doc-tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:10.5px;font-weight:700;margin:2px 2px 0 0}
+.appr-flow{display:flex;flex-direction:column}
+.appr-step{display:flex;gap:0}
+.appr-left{width:52px;display:flex;flex-direction:column;align-items:center}
+.appr-circle{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13px;flex-shrink:0}
+.appr-line{width:2px;flex:1;min-height:14px;opacity:.3}
+.appr-body{flex:1;padding-bottom:20px;padding-left:12px}
+.appr-step-title{font-weight:800;font-size:14px;color:var(--navy);margin-bottom:3px}
+.appr-what{font-size:12px;color:var(--gray);margin-bottom:6px}
+.appr-body ul{margin:4px 0 0 0;padding-left:18px;font-size:12.5px;color:#374151}
+.appr-body li{margin-bottom:3px}
+.appr-confirm{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:700;margin-top:8px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:8px 12px;text-align:left}
+.tbl td{padding:8px 12px;font-size:12px;border-bottom:1px solid var(--border)}
+.tbl tr:nth-child(even) td{background:var(--card)}
+.check-list{display:flex;flex-direction:column;gap:8px}
+.gate-pill{display:inline-flex;align-items:center;gap:6px;background:var(--lindigo);border:1px solid #c7d2fe;border-radius:20px;padding:5px 12px;font-size:11.5px;font-weight:700;color:var(--indigo);margin:0 8px 8px 0}
+.imgwrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px}
+.imgwrap img{display:block;min-width:880px;width:100%}
+details{background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:12px}
+summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.legend{padding:12px 28px 24px;display:flex;gap:16px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--gray)}
+.leg-dot{width:13px;height:13px;border-radius:3px}
+.leg-diamond{width:13px;height:13px;transform:rotate(45deg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fcard{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;border-top:4px solid var(--teal)}
+.fcard h4{font-size:14px;color:var(--navy);margin-bottom:4px}
+.fcard .fc-name{font-size:12px;color:var(--teal);font-weight:700;margin-bottom:8px}
+.fcard p{font-size:12.5px;color:var(--gray)}
+.form-a{text-decoration:none;display:block;color:inherit}.fcard-link{transition:transform .15s,box-shadow .15s}.fcard-link:hover{box-shadow:0 4px 16px rgba(0,0,0,.14);border-top-color:var(--blue);transform:translateY(-2px)}
+@media(max-width:900px){#panel-flow{flex-direction:column}.flow-card{flex:1 1 auto;width:100%}.phases-grid,.grid3,.grid2{grid-template-columns:1fr}}
+
+.modal-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow-y:auto;padding:30px 16px}
+.modal-ov.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:860px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;margin-bottom:40px}
+.modal-head{background:linear-gradient(120deg,#1E3A5F,#2E75B6);color:#fff;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2}
+.mh-code{font-size:11px;opacity:.85;font-weight:700;letter-spacing:1px}
+.mh-title{font-size:16px;font-weight:800;margin-top:2px}
+.modal-close{background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:6px;width:30px;height:30px;font-size:20px;cursor:pointer;flex-shrink:0}
+.modal-body{padding:20px 24px}
+.fm-org{font-size:11.5px;color:var(--gray);font-weight:700;margin-bottom:6px}
+.fm-name{font-size:16px;font-weight:900;color:var(--navy)}
+.fm-sub{font-size:12px;color:var(--gray);font-style:italic;margin-bottom:6px}
+.fm-sec{font-size:11.5px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.4px;margin:16px 0 8px}
+.fm-info{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
+.fm-info .fi{font-size:12.5px;border-bottom:1px dashed #d9d9d9;padding:5px 0}
+.fm-info b{color:var(--navy)}
+.fm-tbl{width:100%;border-collapse:collapse;margin:2px 0 6px}
+.fm-tbl th{background:var(--lblue);color:var(--navy);font-size:10.5px;font-weight:700;padding:6px 7px;border:1px solid #cbd5e1;text-align:left}
+.fm-tbl td{padding:6px 7px;font-size:11px;border:1px solid #cbd5e1;vertical-align:top}
+.fm-box{border:1px solid #cbd5e1;border-radius:8px;height:52px;background:#fbfcfe;margin-bottom:6px}
+.fm-note{background:#f0f9ff;border-left:3px solid var(--blue);padding:8px 12px;font-size:12px;border-radius:6px;margin-bottom:6px;color:#0c4a6e}
+.fm-choice{font-size:12.5px;font-weight:600;margin:4px 0 8px;color:var(--navy)}
+.fm-sign{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.fm-sign .fs{flex:1;min-width:120px;text-align:center;border-top:1px solid #cbd5e1;padding-top:8px}
+.fm-sign b{display:block;color:var(--navy);font-size:11.5px}
+.fm-sign span{color:var(--gray);font-style:italic;font-size:10.5px}
+.fm-dl{display:inline-block;margin-top:16px;background:var(--blue);color:#fff;padding:8px 16px;border-radius:8px;font-size:12.5px;font-weight:700;text-decoration:none}
+</style>
+<style>
+@media print{
+  .header,.body-wrap,#legend{display:none!important}
+  #formModal{display:block!important;position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}
+  #formModal .modal{box-shadow:none!important;max-width:100%!important;margin:0!important;border-radius:0!important}
+  #formModal .modal-head{position:static!important}
+  .modal-close,.fm-dl{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-eyebrow">UPSC · Hệ thống quy trình</div>
+  <div class="header-title">📉 Quy trình MV-03 — Giám sát tỷ lệ ký quỹ, Call margin &amp; Bán giải chấp</div>
+  <div class="header-sub">Nhóm 3 · Margin &amp; nguồn vốn — Giám sát TLKQ · gọi ký quỹ bổ sung · bán giải chấp · thu nợ · theo dõi sau bán &amp; xử lý nợ xấu</div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="flow">🔄 Luồng xử lý</button>
+    <button class="tab-btn" data-tab="phases">📐 7 Giai đoạn</button>
+    <button class="tab-btn" data-tab="approval">✅ Vai trò &amp; Checklist</button>
+    <button class="tab-btn" data-tab="formula">🧮 Phụ lục: Tỷ lệ · Nguyên tắc · Công thức</button>
+    <button class="tab-btn" data-tab="handover">📦 Biểu mẫu · SLA</button>
+  </div>
+</div>
+<div class="body-wrap">
+  <div class="tab-panel active" id="panel-flow">
+    <div class="card flow-card">
+      <div class="hint-badge">🏗️ Nhấn vào từng bước để xem chi tiết · 🟡 = phần bổ sung so với bản hiện hành · 🤖 = hệ thống tự động</div>
+      <div class="swimlane-wrap"><div class="role-col" id="roleCol"></div><div class="flow-col" id="flowCol"></div></div>
+    </div>
+    <div class="card detail-card">
+      <div class="detail-empty" id="detailEmpty"><div class="de-icon">🏗️</div><div class="de-title">Nhấn vào một bước trên lưu đồ</div><div class="de-sub">để xem trách nhiệm, thời gian, đầu vào/ra và biểu mẫu</div><div class="step-list" id="stepList"></div></div>
+      <div class="detail-content" id="detailContent"></div>
+    </div>
+  </div>
+  <div class="tab-panel" id="panel-phases">
+    <div class="card" style="width:100%"><div class="sec-title">📐 7 Giai đoạn của quy trình</div><div class="sec-sub">Từ giám sát &amp; chốt danh sách → thông báo/call → KH xử lý → bán giải chấp → thu nợ → báo cáo → theo dõi sau bán &amp; xử lý nợ xấu.</div><div class="phases-grid" id="phasesGrid"></div></div>
+  </div>
+  <div class="tab-panel" id="panel-approval">
+    <div class="card" style="width:100%"><div class="sec-title">✅ Vai trò &amp; trách nhiệm</div><div class="sec-sub">Hệ thống tự động (tính TLKQ · tính mức xử lý · thu nợ); P.QTRR chủ trì &amp; chốt; ĐVKD/MG là đầu mối với khách hàng; P.DVTC xử lý ngoại lệ; Pháp chế/KSNB &amp; CBTT; Người có thẩm quyền.</div><div class="appr-flow" id="apprFlow"></div></div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">🚦 Gate / điểm quyết định</div><div class="sec-sub">Phải xác định rõ trước khi chuyển bước.</div><div id="gateList"></div></div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">📋 Checklist xử lý tài khoản vi phạm</div><div class="sec-sub">Điều kiện bắt buộc khi thực hiện call margin &amp; bán giải chấp.</div><div class="check-list" id="checkList"></div></div>
+  </div>
+  <div class="tab-panel" id="panel-formula">
+    <div class="card" style="width:100%"><div class="sec-title">📊 Phụ lục 01 — Bộ tỷ lệ ký quỹ</div><div class="sec-sub">Áp dụng từ ngày … · có thể thay đổi theo từng thời kỳ hoặc theo quyết định của Người có thẩm quyền.</div>
+      <table class="tbl" id="ratioTable"><thead><tr><th>Trạng thái</th><th>Ngưỡng TLKQ</th><th>Yêu cầu xử lý</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">📐 Phụ lục 03 — Nguyên tắc bán giải chấp</div><div class="sec-sub">Nguyên tắc chọn mã, giá, khối lượng &amp; thời điểm bán — quy trình chỉ nêu bước, chi tiết đặt tại phụ lục này.</div><div class="check-list" id="ruleList"></div></div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">🧮 Phụ lục 03 — Công thức tính toán (hệ thống tự tính)</div><div class="sec-sub">Số tiền cần nộp / giá trị chứng khoán cần bán về tỷ lệ ký quỹ yêu cầu (Rx).</div><div id="formulaBox"></div></div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">⏱ Phụ lục 02 — Khung thời gian xử lý trong ngày</div><div class="sec-sub">Mốc thời gian tham chiếu; có thể thay đổi theo từng thời kỳ.</div>
+      <table class="tbl" id="timeTable"><thead><tr><th>Bước</th><th>Nội dung</th><th>Đơn vị</th><th>Khung giờ</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <div class="tab-panel" id="panel-handover">
+    <div class="card" style="width:100%"><div class="sec-title">📦 Biểu mẫu &amp; phụ lục</div><div class="sec-sub">Nhấn vào từng thẻ để xem mẫu.</div><div class="grid3" id="formsGrid"></div></div>
+    <div class="card" style="width:100%;margin-top:18px"><div class="sec-title">⏱ SLA / thời hạn theo bước</div><div class="sec-sub">Thời hạn xử lý &amp; escalation.</div>
+      <table class="tbl" id="slaTable"><thead><tr><th>Mã</th><th>Bước</th><th>Đơn vị</th><th>Thời hạn</th><th>Escalation</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+<div class="legend" id="legend"></div>
+<script>
+const C={SYS:'#3730A3',QTRR:'#1A7B8A',DVKD:'#B22222',KH:'#475569',DVTC:'#C55A11',PC:'#0E7490',TGD:'#5B2D8E',green:'#1F7A4D'};
+const LANE={SYS:'Hệ thống 🤖',QTRR:'P.QTRR',DVKD:'ĐVKD / MG / CTV',KH:'Khách hàng',DVTC:'P.DVTC',PC:'Pháp chế·KSNB·CBTT',TGD:'Người có thẩm quyền'};
+const STEPS={
+ a1:{title:'Hệ thống tính TLKQ & lập danh sách sơ bộ',role:'Hệ thống',roleK:'SYS',sla:'Cuối ngày T-1',sys:true,
+   info:'Cuối ngày giao dịch, hệ thống tính tỷ lệ ký quỹ (TLKQ) theo giá thị trường, lập danh sách sơ bộ tài khoản vi phạm và hỗ trợ nhận diện nguồn phát sinh.',
+   items:['Tính TLKQ cuối ngày theo giá thị trường','Lập DS sơ bộ: Call margin / Force sell / nợ quá hạn','Hỗ trợ gắn nguồn phát sinh (thị trường / thay đổi chính sách)'],
+   docs:['Danh sách vi phạm sơ bộ (hệ thống)']},
+ a2:{title:'QTRR bổ sung nguồn & chốt 2 danh sách',role:'P.QTRR',roleK:'QTRR',sla:'Đầu ngày T',new:true,
+   info:'P.QTRR rà soát, bổ sung phân loại nguồn phát sinh, FINAL và chốt 2 danh sách xử lý: (1) Call margin và (2) Bán xử lý.',
+   items:['Bổ sung nguồn: công ty chủ động giảm LTV/room (MV-08) · thị trường · mã bị Sở loại khỏi DMKQ · TK deal đặc biệt (MV-01)','Phối hợp chặn/giảm hạn mức mã bị loại khỏi DMKQ (nếu có)','Chốt DANH SÁCH 1 — Call margin','Chốt DANH SÁCH 2 — Bán xử lý (Force sell + nợ quá hạn)'],
+   docs:['DS1 Call margin','DS2 Bán xử lý'],gate:{num:1,label:'QTRR chốt 2 danh sách'}},
+ b1:{title:'Hệ thống tự động gửi cảnh báo KH',role:'Hệ thống',roleK:'SYS',sla:'Sau đóng ngày',sys:true,
+   info:'Hệ thống tự động gửi email/SMS tới các tài khoản vi phạm — nội dung theo từng loại vi phạm.',
+   items:['Gửi email/SMS tự động tới KH vi phạm','Nội dung theo loại: cảnh báo (call) / xử lý (force) / nợ quá hạn'],
+   docs:['Email/SMS tự động (hệ thống)']},
+ b2:{title:'QTRR thông báo chính thức cho ĐVKD/MG',role:'P.QTRR',roleK:'QTRR',sla:'Ngay cuối ngày (sau đóng ngày)',new:true,
+   info:'Thực hiện NGAY cuối ngày sau khi lập danh sách (tiếp tục xác nhận đầu ngày T nếu cần). P.QTRR thông báo chính thức qua email cho ĐVKD/MG (có thể kèm kênh chat nội bộ). P.QTRR KHÔNG trực tiếp thông báo cho khách hàng.',
+   items:['Gửi email chính thức DS vi phạm tới ĐVKD/MG ngay cuối ngày','Có thể bổ sung kênh chat nội bộ (Teams/Zalo)','Dùng mẫu riêng cho từng loại: Call margin / Bán xử lý / Nợ quá hạn'],
+   docs:['BM-02 Thông báo ĐVKD/MG'],gate:{num:2,label:'Đã phát lệnh gọi ký quỹ (T0)'}},
+ b3:{title:'ĐVKD/MG/CTV thông báo & đôn đốc khách hàng',role:'ĐVKD / MG / CTV',roleK:'DVKD',sla:'Ngay cuối ngày → đầu ngày T',new:true,
+   info:'MG/CTV thông báo & đôn đốc KH NGAY cuối ngày (sau khi nhận DS từ QTRR), tiếp tục đầu ngày T. Môi giới/CTV là đầu mối liên hệ khách hàng (QTRR không trực tiếp làm việc với KH).',
+   items:['MG/CTV liên hệ KH theo danh sách ngay cuối ngày','Đôn đốc KH nộp tiền/bán/bổ sung CK trong DMKQ','Call margin: KH có 03 ngày làm việc đưa TLKQ ≥ 35%; Force sell: bổ sung ngay'],
+   docs:['BM-01 Email & SMS KH']},
+ c1:{title:'Khách hàng xử lý tài khoản',role:'Khách hàng',roleK:'KH',sla:'Đến 13h30 cùng ngày',
+   info:'KH chủ động nộp tiền / bán / bổ sung CK trong DMKQ. P.QTRR theo dõi, đôn đốc (qua MG) tối đa đến 13h30.',
+   items:['KH chủ động: đưa TLKQ về tỷ lệ duy trì (≥ 35%) → thoát vi phạm','KH không chủ động sau thời hạn → chuyển bán xử lý'],
+   docs:[],gate:{num:3,label:'KH chủ động xử lý?'}},
+ d1:{title:'Hệ thống tự tính mức xử lý',role:'Hệ thống',roleK:'SYS',sla:'Tự động',sys:true,
+   info:'Hệ thống tự tính số tiền cần nộp & giá trị chứng khoán cần bán theo công thức tại Phụ lục nguyên tắc (PL-03).',
+   items:['Số tiền cần nộp để thoát Call / Force','Giá trị chứng khoán cần bán để về tỷ lệ yêu cầu (Rx)','Ước tính TLKQ sau bán'],
+   docs:['PL-03 Nguyên tắc & công thức']},
+ d2:{title:'Người nội bộ / cổ đông lớn: báo cáo & CBTT trước bán',role:'P.QTRR · Pháp chế · CBTT',roleK:'PC',sla:'Trước khi bán',new:true,
+   info:'Với KH là người nội bộ, người liên quan, cổ đông lớn: bắt buộc CBTT & báo cáo TRƯỚC khi bán giải chấp.',
+   items:['CBTT trên website UPSC (họ tên, chức vụ, mã CK, số lượng, thời gian dự kiến)','Gửi thông báo dự kiến bán (TB-NB1)','Pháp chế/KSNB chuẩn bị báo cáo Sở/UBCK'],
+   docs:['TB-NB1 Thông báo dự kiến bán']},
+ d3:{title:'QTRR đặt lệnh bán giải chấp theo nguyên tắc',role:'P.QTRR',roleK:'QTRR',sla:'10h00–14h00',
+   info:'Đặt lệnh bán (tự động trên hệ thống hoặc xử lý tay). Nguyên tắc chọn mã/giá/khối lượng & công thức chi tiết tại Phụ lục nguyên tắc (PL-03).',
+   items:['⚠️ Nguyên tắc thời điểm bán: TK vi phạm tỷ lệ CẢNH BÁO (call) → bán sau 03 ngày làm việc nếu chưa bổ sung; TK vi phạm tỷ lệ XỬ LÝ (force < 30%) → bán ngay sau khi thông báo, không cần đủ 3 ngày','Trường hợp có tin xấu / tỷ lệ về ngưỡng xử lý trong 3 ngày → xử lý ngay','Bán trong ngày; nếu chưa về tỷ lệ → tiếp tục bán các ngày tiếp theo','Bán hết DMKQ vẫn chưa đủ → bán trên TK GDCK thông thường (nếu có)'],
+   docs:['PL-03 Nguyên tắc bán giải chấp'],gate:{num:4,label:'Tỷ lệ đã về yêu cầu?'}},
+ e1:{title:'Hệ thống tự động thu nợ; DVTC xử lý ngoại lệ',role:'Hệ thống · P.DVTC',roleK:'SYS',sla:'Trong phiên',sys:true,
+   info:'Hệ thống tự động ứng tiền bán & thu nợ gốc/lãi trong phiên. P.DVTC xử lý các trường hợp ngoại lệ (thu nợ tay) & báo tình huống phát sinh về P.QTRR.',
+   items:['Hệ thống tự động ứng tiền bán & thu nợ gốc/lãi trong phiên','P.DVTC thu nợ tay cho trường hợp ngoại lệ đúng khoản vay','P.DVTC báo kết quả & tình huống phát sinh về P.QTRR'],
+   docs:[]},
+ f2:{title:'Người nội bộ/CĐL: báo cáo kết quả & gửi Sở/UBCK',role:'Pháp chế · KSNB',roleK:'PC',sla:'Cuối ngày GD',new:true,
+   info:'Gửi thông báo kết quả (TB-NB2) & báo cáo Sở VNX/HSX/HNX, UBCK chậm nhất cuối ngày GD (kể cả khi không bán được).',
+   items:['P.QTRR gửi Pháp chế/KSNB báo cáo Sở/UBCK (BM-03)','Báo cáo cả khi không thực hiện được / không bán được','Gửi thông báo kết quả (TB-NB2)'],
+   docs:['BM-03 Báo cáo Sở/UBCK','TB-NB2 Thông báo kết quả']},
+ f3:{title:'Lưu hồ sơ xử lý tài khoản',role:'P.QTRR',roleK:'QTRR',sla:'Cuối ngày',
+   info:'Lưu đầy đủ hồ sơ phục vụ kiểm tra & đối soát.',
+   items:['SMS/Email thông báo vi phạm đã gửi trước xử lý','File ghi âm (nếu có)','Email/sao kê kết quả bán giải chấp'],
+   docs:[],gate:{num:5,label:'TK đã về tỷ lệ an toàn?'}},
+ g1:{title:'Đánh giá tài khoản sau bán & nguy cơ nợ xấu (hàng ngày)',role:'P.QTRR',roleK:'QTRR',sla:'HÀNG NGÀY — ngay trong ngày bán',new:true,
+   info:'Thực hiện HÀNG NGÀY, ngay trong ngày bán: đánh giá TLKQ sau bán & nguy cơ nợ xấu, báo cáo nhanh Ban lãnh đạo NGAY TRONG NGÀY để có phương án chỉ đạo cho ngày xử lý tiếp theo.',
+   items:['Đối chiếu TLKQ sau bán vs tỷ lệ yêu cầu (ngay trong ngày)','Xác định phần thiếu hụt (bán hết danh mục vẫn không đủ trả nợ)','Phân loại: an toàn / còn theo dõi / nguy cơ nợ xấu','Báo cáo nhanh Ban lãnh đạo ngay trong ngày để nhận chỉ đạo xử lý'],
+   docs:['Báo cáo đánh giá sau bán (hàng ngày)'],gate:{num:6,label:'Phát sinh nguy cơ nợ xấu?'}},
+ g2:{title:'Lập báo cáo nợ xấu & trình Ban lãnh đạo',role:'P.QTRR → Người có thẩm quyền',roleK:'TGD',sla:'Ngay trong ngày bán',new:true,
+   info:'Khi phát sinh thiếu hụt/nợ tồn sau bán, P.QTRR lập báo cáo nợ xấu NGAY TRONG NGÀY, phân loại nhóm nợ & đề xuất hướng xử lý trình Ban lãnh đạo/HĐQT để chỉ đạo kịp thời.',
+   items:['Phân loại nhóm nợ (đủ tiêu chuẩn / cần chú ý / dưới chuẩn / nghi ngờ / có khả năng mất vốn)','Đề xuất biện pháp & mức trích lập dự phòng','Trình Ban lãnh đạo/HĐQT phê duyệt hướng xử lý'],
+   docs:['BM-05 Báo cáo BLĐ (tổng quan + chi tiết)']},
+ g3:{title:'Thực hiện thu hồi & xử lý liên tiếp các ngày',role:'P.QTRR · P.DVTC',roleK:'DVTC',sla:'Liên tục đến khi tất toán',new:true,
+   info:'Thực hiện các biện pháp thu hồi được duyệt; nếu chưa thu đủ, xử lý liên tiếp các ngày tiếp theo.',
+   items:['Tiếp tục bán TK thường / thu hồi công nợ theo phê duyệt','Trích lập dự phòng theo quy định','Biện pháp khác: đối chiếu công nợ, cam kết trả nợ, khởi kiện (nếu cần)'],
+   docs:['Hồ sơ thu hồi nợ']},
+ g4:{title:'Theo dõi & báo cáo định kỳ đến khi tất toán',role:'P.QTRR',roleK:'QTRR',sla:'Định kỳ',new:true,
+   info:'Theo dõi tình trạng khoản nợ tồn & báo cáo định kỳ lên Ban lãnh đạo cho đến khi thu hồi/tất toán hoặc xử lý dứt điểm.',
+   items:['Cập nhật tình trạng thu hồi nợ định kỳ','Báo cáo Ban lãnh đạo/HĐQT tiến độ & rủi ro còn lại','Đóng hồ sơ khi tất toán / xử lý dứt điểm'],
+   docs:['Báo cáo theo dõi nợ định kỳ']},
+};
+const FLOW=[
+ {t:'start',role:'SYS',label:'Cuối ngày giao dịch / phát sinh vi phạm tỷ lệ ký quỹ'},
+ {t:'phase',num:'A',label:'GIAI ĐOẠN A · Giám sát & chốt danh sách'},
+ {t:'arrow'},{t:'node',id:'a1',role:'SYS'},{t:'arrow'},{t:'node',id:'a2',role:'QTRR'},
+ {t:'arrow'},{t:'diamond',role:'QTRR',label:'Chốt DS?',color:C.QTRR,back:'Rà lại',backsub:'kiểm tra dữ liệu (A1)',pass:'✓ Chốt'},
+ {t:'phase',num:'B',label:'GIAI ĐOẠN B · Thông báo & gọi ký quỹ bổ sung'},
+ {t:'arrow'},{t:'node',id:'b1',role:'SYS'},{t:'arrow'},{t:'node',id:'b2',role:'QTRR'},{t:'arrow'},{t:'node',id:'b3',role:'DVKD'},
+ {t:'phase',num:'C',label:'GIAI ĐOẠN C · Khách hàng xử lý'},
+ {t:'arrow'},{t:'node',id:'c1',role:'KH'},
+ {t:'arrow'},{t:'diamond',role:'KH',label:'KH chủ động?',color:C.KH,back:'Có',backsub:'về tỷ lệ → kết thúc',pass:'✗ Không / quá hạn'},
+ {t:'phase',num:'D',label:'GIAI ĐOẠN D · Bán giải chấp (Force sell)'},
+ {t:'arrow'},{t:'node',id:'d1',role:'SYS'},{t:'arrow'},{t:'node',id:'d2',role:'PC'},{t:'arrow'},{t:'node',id:'d3',role:'QTRR'},
+ {t:'arrow'},{t:'diamond',role:'QTRR',label:'Về tỷ lệ?',color:C.QTRR,back:'Chưa',backsub:'bán tiếp các ngày (D3)',pass:'✓ Đạt'},
+ {t:'phase',num:'E',label:'GIAI ĐOẠN E · Thu nợ (tự động)'},
+ {t:'arrow'},{t:'node',id:'e1',role:'SYS'},
+ {t:'phase',num:'F',label:'GIAI ĐOẠN F · Báo cáo, CBTT sau bán & lưu hồ sơ'},
+ {t:'arrow'},{t:'node',id:'f2',role:'PC'},{t:'arrow'},{t:'node',id:'f3',role:'QTRR'},
+ {t:'phase',num:'G',label:'GIAI ĐOẠN G · Theo dõi sau bán & xử lý nợ xấu 🟡'},
+ {t:'arrow'},{t:'node',id:'g1',role:'QTRR'},
+ {t:'arrow'},{t:'diamond',role:'QTRR',label:'Nợ xấu?',color:C.DVTC,back:'Không',backsub:'đóng hồ sơ',pass:'✓ Có'},
+ {t:'node',id:'g2',role:'TGD'},{t:'arrow'},{t:'node',id:'g3',role:'DVTC'},{t:'arrow'},{t:'node',id:'g4',role:'QTRR'},
+ {t:'end',role:'QTRR',label:'Thu hồi / tất toán / xử lý dứt điểm'},
+];
+const PHASES=[
+ {n:'A',h:'Giám sát & chốt danh sách',dur:'Cuối ngày T-1 / đầu ngày T',c:'#3730A3',tint:'#f1f2fc',items:['🤖 Hệ thống tính TLKQ & lập DS sơ bộ (hỗ trợ gắn nguồn)','QTRR bổ sung nguồn & FINAL','Chốt 2 danh sách: Call margin · Bán xử lý'],docs:['DS1 · DS2','PL-01']},
+ {n:'B',h:'Thông báo & gọi ký quỹ bổ sung',dur:'Ngay cuối ngày T-1 → đầu ngày T',c:'#2E75B6',tint:'#f1f7fc',items:['🤖 Hệ thống tự động gửi email/SMS KH (cuối ngày)','QTRR thông báo ĐVKD/MG ngay cuối ngày (email + chat nội bộ)','MG/CTV thông báo & đôn đốc KH ngay cuối ngày'],docs:['BM-01','BM-02']},
+ {n:'C',h:'Khách hàng xử lý',dur:'Đến 13h30 (T→T+3)',c:'#475569',tint:'#f4f5f7',items:['KH nộp tiền / bán / bổ sung CK','MG đôn đốc; QTRR theo dõi','Không chủ động → chuyển bán xử lý'],docs:[]},
+ {n:'D',h:'Bán giải chấp (Force sell)',dur:'10h00–14h00',c:'#1A7B8A',tint:'#f0faf9',items:['🤖 Hệ thống tự tính tiền nộp / CK cần bán','Người nội bộ/CĐL: báo cáo & CBTT trước bán','Đặt lệnh bán theo nguyên tắc (PL-03): trong ngày & các ngày tiếp theo'],docs:['PL-03','TB-NB1']},
+ {n:'E',h:'Thu nợ (tự động)',dur:'Trong phiên',c:'#C55A11',tint:'#fdf4ee',items:['🤖 Hệ thống tự động ứng tiền bán & thu nợ gốc/lãi','P.DVTC xử lý ngoại lệ (thu nợ tay)','Báo tình huống phát sinh về QTRR'],docs:[]},
+ {n:'F',h:'Báo cáo, CBTT & lưu hồ sơ',dur:'16h30–17h30',c:'#0E7490',tint:'#eefafd',items:['Người nội bộ/CĐL: TB kết quả & báo cáo Sở/UBCK','Lưu hồ sơ xử lý (SMS/email, ghi âm, sao kê)'],docs:['BM-03','TB-NB2']},
+ {n:'G',h:'Theo dõi sau bán & xử lý nợ xấu',dur:'Hàng ngày (trong ngày bán) → đến khi tất toán',c:'#5B2D8E',tint:'#f7f3fb',items:['Đánh giá thiếu hụt & nguy cơ nợ xấu HÀNG NGÀY, báo cáo BLĐ ngay trong ngày','Lập báo cáo nợ xấu trình BĐH/HĐQT để chỉ đạo kịp thời','Thu hồi & xử lý liên tiếp các ngày','Theo dõi & báo cáo định kỳ đến khi tất toán'],docs:['BM-05 🟡']},
+];
+const APPR=[
+ {who:'Hệ thống 🤖 — Tự động',c:'#3730A3',what:'Tính TLKQ · lập DS sơ bộ · cảnh báo KH · tính mức xử lý · thu nợ',pts:['Tính tỷ lệ ký quỹ & lập DS vi phạm sơ bộ','Tự động gửi email/SMS cảnh báo','Tự tính tiền nộp / CK cần bán & tự động thu nợ'],sig:'🤖 Tự động'},
+ {who:'P.QTRR — Chủ trì giám sát & xử lý',c:'#1A7B8A',what:'Chốt danh sách · thông báo ĐVKD/MG · đặt lệnh bán · báo cáo',pts:['Bổ sung nguồn & chốt 2 DS (Call / Bán xử lý)','Thông báo chính thức cho ĐVKD/MG (không trực tiếp KH)','Đặt lệnh bán theo nguyên tắc; đánh giá sau bán & báo cáo nợ xấu'],sig:'✍️ BM-02/04 · BM-05'},
+ {who:'ĐVKD / MG / CTV — Đầu mối với KH',c:'#B22222',what:'Thông báo & đôn đốc khách hàng',pts:['Nhận thông báo từ QTRR (BM-02)','Liên hệ, đôn đốc KH bổ sung tài sản (BM-01)'],sig:'📋 BM-01'},
+ {who:'P.DVTC — Xử lý ngoại lệ thu nợ',c:'#C55A11',what:'Thu nợ tay trường hợp ngoại lệ; thu hồi nợ tồn',pts:['Xử lý ngoại lệ thu nợ đúng khoản vay','Báo tình huống phát sinh; phối hợp thu hồi nợ xấu'],sig:'✍️ Kết quả thu nợ'},
+ {who:'Pháp chế · KSNB · CBTT',c:'#0E7490',what:'Công bố thông tin & báo cáo Sở/UBCK',pts:['CBTT trên website UPSC (người nội bộ/CĐL)','Báo cáo Sở VNX/HSX/HNX, UBCK (BM-03)'],sig:'📋 BM-03 · TB-NB1/2'},
+ {who:'Người có thẩm quyền (TGĐ/BĐH/HĐQT)',c:'#5B2D8E',what:'Phê duyệt xử lý ngoại lệ & nợ xấu',pts:['Phê duyệt đẩy sớm bán / xử lý ngoại lệ','Phê duyệt hướng xử lý nợ xấu & trích lập dự phòng'],sig:'🔏 Phê duyệt báo cáo nợ xấu'},
+];
+const GATES=[['1','QTRR chốt 2 danh sách (Call margin · Bán xử lý)','#1A7B8A'],['2','Đã phát lệnh gọi ký quỹ bổ sung (T0)','#B22222'],['3','Khách hàng chủ động xử lý về tỷ lệ?','#475569'],['4','Tỷ lệ đã về yêu cầu sau bán?','#1A7B8A'],['5','Tài khoản về tỷ lệ an toàn / đã lưu hồ sơ','#0E7490'],['6','Phát sinh nguy cơ nợ xấu sau bán? 🟡','#5B2D8E']];
+const CHECK=[
+ ['Hệ thống đã tính TLKQ cuối ngày & lập DS sơ bộ (Call / Force / nợ quá hạn)','Hệ thống'],
+ ['QTRR đã bổ sung nguồn & chốt 2 danh sách (Call margin · Bán xử lý) 🟡','P.QTRR'],
+ ['Hệ thống tự động gửi email/SMS; QTRR thông báo ĐVKD/MG (không trực tiếp KH) 🟡','Hệ thống/QTRR'],
+ ['MG/CTV đã thông báo & đôn đốc khách hàng','ĐVKD/MG'],
+ ['Đủ thời hạn theo nguyên tắc: cảnh báo 3 ngày / xử lý (<30%) bán ngay 🟡','P.QTRR'],
+ ['Hệ thống tự tính đúng tiền cần nộp / GT cần bán (PL-03)','Hệ thống'],
+ ['Người nội bộ/CĐL: đã báo cáo & CBTT TRƯỚC khi bán','QTRR/Pháp chế'],
+ ['Hệ thống tự động thu nợ; DVTC xử lý ngoại lệ & đối chiếu','Hệ thống/DVTC'],
+ ['Đã báo cáo Sở/UBCK (người nội bộ/CĐL, nếu thuộc diện) & lưu hồ sơ','QTRR/Pháp chế'],
+ ['Đánh giá sau bán & báo cáo nguy cơ nợ xấu HÀNG NGÀY (ngay trong ngày bán) để BLĐ chỉ đạo 🟡','P.QTRR'],
+];
+const RATIOS=[
+ ['Tỷ lệ ký quỹ ban đầu','50%','Tỷ lệ tối thiểu khi thực hiện giao dịch ký quỹ mới'],
+ ['Tỷ lệ ký quỹ duy trì','35%','Ngưỡng duy trì; dưới mức này tài khoản bị Call margin'],
+ ['Tài khoản bị Call margin','35% > TLKQ ≥ 30%','Bắt buộc bổ sung ký quỹ; KH có 03 ngày làm việc (từ T0) nộp tiền/bán/bổ sung CK đưa về ≥ 35%. Không bổ sung → P.QTRR bán giải chấp.'],
+ ['Tỷ lệ xử lý (Force sell)','TLKQ < 30%','Bắt buộc bán giải chấp NGAY (không cần đủ 3 ngày); KH bổ sung ngay để vượt 30% theo thời hạn thông báo, nếu không P.QTRR bán xử lý về ≥ 30% / duy trì / tỷ lệ yêu cầu.'],
+ ['Bán bổ sung trên TK thường','—','Sau force sell mà tiền trên TKGDKQ không đủ đưa về >30% → bán cả trên TK GDCK thông thường (nếu có) để về tỷ lệ duy trì.'],
+];
+const RULES=[
+ ['Chọn mã bán','Ưu tiên mã có tỷ lệ cho vay / tỷ trọng trong danh mục cao, có thanh khoản; ưu tiên mã đang tăng giá / có lãi / lỗ ít để giảm thiểu thiệt hại cho KH.'],
+ ['Giá bán','Giá sàn / MP / ATO / ATC hoặc tùy từng trường hợp P.QTRR quyết định tại thời điểm bán.'],
+ ['Khối lượng bán','Tính theo giá trị cần bán với giá dự kiến bán; xử lý cổ phiếu lô lẻ (bán làm tròn lô trong phạm vi khả dụng) tùy tình huống.'],
+ ['Thời điểm bán','Call (cảnh báo): bán sau 03 ngày làm việc nếu chưa bổ sung. Force (xử lý <30%): bán ngay sau thông báo. Có tin xấu / tỷ lệ về ngưỡng xử lý trong 3 ngày → xử lý ngay.'],
+ ['Bán trong ngày & ngày tiếp theo','Nếu sau khi bán trong ngày mà tỷ lệ chưa về yêu cầu → tiếp tục bán các ngày tiếp theo cho đến khi đạt; bán hết DMKQ vẫn chưa đủ → bán trên TK GDCK thông thường (nếu có).'],
+];
+const FORMULAS=[
+ {t:'Số tiền cần nộp để thoát Call margin',f:'Tiền nộp = Tỷ lệ Call × (Tài sản tính ký quỹ − (Σ GT chứng khoán bán chờ về − Tiền bán đã ứng)) − Tài sản ròng tính ký quỹ'},
+ {t:'Số tiền cần nộp để thoát Force sell',f:'Tiền nộp = Tỷ lệ Force × (Tài sản tính ký quỹ − (Σ GT chứng khoán bán chờ về − Tiền bán đã ứng)) − Tài sản ròng tính ký quỹ'},
+ {t:'Giá trị chứng khoán cần bán',f:'GT cần bán = Min[ (Nợ + Lãi vay) ; (Tổng TS tính ký quỹ − Tiền có thể ứng) − (TS ròng tính ký quỹ / Tỷ lệ yêu cầu) ]'},
+ {t:'Tỷ lệ ký quỹ sau bán',f:'TLKQ sau bán = 1 − (Nợ + Lãi tạm tính − Tiền có thể ứng − GT CK cần bán) / (Tài sản tính ký quỹ − Tiền có thể ứng − GT CK cần bán)'},
+ {t:'Số lượng bán xử lý',f:'Số lượng bán = GT bán xử lý ÷ Giá dự kiến bán (theo nguyên tắc chọn mã ở trên)'},
+];
+const TIMELINE=[
+ ['1','Lập DS vi phạm & chốt 2 danh sách','Hệ thống · QTRR','Cuối ngày T-1 / đầu T'],
+ ['2','QTRR thông báo ĐVKD/MG; MG thông báo KH','QTRR · MG','Ngay cuối ngày → đầu T'],
+ ['3','KH chủ động / phản hồi hướng xử lý','MG/KH','Cuối ngày → 13h30 ngày T'],
+ ['4','Hệ thống tính & QTRR đặt lệnh bán xử lý','Hệ thống · QTRR','10h00 – 14h00'],
+ ['5','Hệ thống tự động thu nợ; DVTC ngoại lệ','Hệ thống · DVTC','15h00 – 16h30'],
+ ['6','Báo cáo Sở (người nội bộ/CĐL) & lưu hồ sơ','QTRR','16h30 – 17h30'],
+];
+const FORMS=[
+ ['BM-01A','Email thông báo — Call margin','Gửi KH khi TLKQ dưới tỷ lệ duy trì; bổ sung trong 03 ngày','UPSC_MV-03_BM-01A_Email_call_margin.docx'],
+ ['BM-01B','Email thông báo — Bán xử lý (Force sell)','Gửi KH khi TLKQ dưới tỷ lệ xử lý; bổ sung ngay, nếu không bán giải chấp','UPSC_MV-03_BM-01B_Email_ban_xu_ly.docx'],
+ ['BM-01C','Email thông báo — Nợ quá hạn','Gửi KH có khoản nợ đến hạn/quá hạn','UPSC_MV-03_BM-01C_Email_no_qua_han.docx'],
+ ['BM-01S','SMS thông báo vi phạm (Call/Force/Nợ) 🟡','Mẫu SMS ngắn theo từng loại vi phạm','UPSC_MV-03_BM-01S_SMS_thong_bao.docx'],
+ ['BM-02','Thông báo ĐVKD/MG/CTV (email + chat nội bộ)','QTRR gửi MG: nhóm vi phạm tỷ lệ duy trì & tỷ lệ xử lý','UPSC_MV-03_BM-02_Thong_bao_MG.docx'],
+ ['BM-03','Báo cáo bán giải chấp gửi Sở/UBCK','Người nội bộ/CĐL: song ngữ; gửi VNX/HSX/HNX, UBCK','UPSC_MV-03_BM-03_Bao_cao_So_UBCK.docx'],
+ ['BM-05','Báo cáo BLĐ — xử lý TK & nợ xấu (hàng ngày) 🟡','Chỉ số tổng quan (số TK vi phạm, nợ, tài sản) + bảng chi tiết TK đã xử lý','UPSC_MV-03_BM-05_Bao_cao_BLD_no_xau.xlsx'],
+ ['TB-NB1','Thông báo dự kiến bán giải chấp (người nội bộ)','CBTT trước khi bán: mã, số lượng, thời gian dự kiến','UPSC_MV-03_TB-NB1_Du_kien_ban_nguoi_noi_bo.docx'],
+ ['TB-NB2','Thông báo kết quả bán giải chấp (người nội bộ)','CBTT sau khi bán: số lượng đã bán, phương thức, thời gian','UPSC_MV-03_TB-NB2_Ket_qua_ban_nguoi_noi_bo.docx'],
+ ['PL-01','Phụ lục 01 — Bộ tỷ lệ Call/Force','Tỷ lệ ban đầu/duy trì/xử lý & yêu cầu xử lý','UPSC_MV-03_PL-01_Ty_le_call_force.docx'],
+ ['PL-02','Phụ lục 02 — Khung thời gian xử lý','Mốc thời gian xử lý Force sell trong ngày','UPSC_MV-03_PL-02_Thoi_gian_xu_ly.docx'],
+ ['PL-03','Phụ lục 03 — Nguyên tắc bán & công thức 🟡','Nguyên tắc chọn mã/giá/khối lượng & công thức tính (hệ thống tự tính)','UPSC_MV-03_PL-03_Nguyen_tac_ban.docx'],
+];
+const SLA=[
+ ['A1','Hệ thống lập DS sơ bộ','Hệ thống','Cuối ngày T-1','Cảnh báo thiếu DS đầu ngày'],
+ ['A2','QTRR bổ sung nguồn & chốt 2 DS 🟡','P.QTRR','Đầu ngày T','Rà soát nếu chưa rõ nguồn'],
+ ['B1','Hệ thống tự động gửi cảnh báo KH','Hệ thống','Sau đóng ngày','—'],
+ ['B2','QTRR thông báo ĐVKD/MG 🟡','P.QTRR','Ngay cuối ngày','Nhắc gửi danh sách ngay'],
+ ['B3','MG/CTV thông báo & đôn đốc KH 🟡','ĐVKD/MG','Ngay cuối ngày → đầu T','Nhắc MG liên hệ KH ngay'],
+ ['C','KH xử lý (theo dõi qua MG)','MG/KH','Đến 13h30','Hết hạn → bán xử lý'],
+ ['D1','Hệ thống tự tính mức xử lý','Hệ thống','Tự động','—'],
+ ['D2','Người nội bộ/CĐL: báo cáo & CBTT trước bán 🟡','QTRR/Pháp chế','Trước khi bán','Chưa CBTT → chưa được bán'],
+ ['D3','Đặt lệnh bán giải chấp (nguyên tắc PL-03)','P.QTRR','10h00 – 14h00','Bán tiếp các ngày nếu chưa đủ'],
+ ['E','Hệ thống tự động thu nợ; DVTC ngoại lệ','Hệ thống/DVTC','Trong phiên','DVTC báo tình huống phát sinh'],
+ ['F','Báo cáo Sở (người nội bộ/CĐL) & lưu hồ sơ','QTRR/Pháp chế','16h30 – 17h30','Chậm nhất cuối ngày GD'],
+ ['G1','Đánh giá sau bán & nguy cơ nợ xấu (hàng ngày) 🟡','P.QTRR','HÀNG NGÀY — trong ngày bán','Báo cáo BLĐ ngay trong ngày'],
+ ['G2','Báo cáo nợ xấu trình BĐH 🟡','P.QTRR → BĐH','Ngay trong ngày bán','Leo thang HĐQT nếu lớn'],
+ ['G3','Thu hồi & xử lý liên tiếp 🟡','QTRR/DVTC','Liên tục','Xử lý đến khi tất toán'],
+ ['G4','Theo dõi & báo cáo định kỳ 🟡','P.QTRR','Định kỳ','Đóng hồ sơ khi tất toán'],
+];
+const FORMSPEC={
+ 'BM-01A':{title:'EMAIL THÔNG BÁO VI PHẠM TỶ LỆ — CALL MARGIN',sub:'Gửi khách hàng khi TLKQ giảm dưới tỷ lệ ký quỹ duy trì',type:'Word',file:'UPSC_MV-03_BM-01A_Email_call_margin.docx',secs:[
+   {t:'note',text:'Kính gửi Quý khách hàng [Họ và tên],'},
+   {t:'p',text:'Công ty Cổ phần Chứng khoán UP (UPSC) trân trọng cảm ơn Quý khách hàng đã tin tưởng và sử dụng dịch vụ của Công ty trong thời gian qua.'},
+   {t:'note',text:'Công ty Cổ phần Chứng khoán UP (UPSC) xin thông báo đến Quý khách về tình hình tỉ lệ giao dịch ký quỹ của Quý khách tại ngày dd/mm/yyyy. Do tỉ lệ ký quỹ của Quý khách giảm dưới tỉ lệ ký quỹ duy trì (≤ 0.x) nên Quý khách vui lòng thực hiện việc bổ sung tài sản hoặc bán chứng khoán trong 03 ngày làm việc, cụ thể như sau:'},
+   {t:'info',label:'Thông tin tài khoản',rows:['Số tiểu khoản','Khách hàng','TLKQ','Tiền cần bổ sung','GT CK cần bổ sung']},
+   {t:'note',text:'Nếu Quý khách không thực hiện bổ sung tài sản như đã thông báo thì UPSC sẽ thực hiện Bán giải chấp chứng khoán theo quy định. UPSC xin thông báo để Khách hàng chủ động thực hiện nghĩa vụ công bố thông tin theo quy định của pháp luật (nếu có).'},
+   {t:'note',text:'Trường hợp có thắc mắc, xin vui lòng đăng nhập vào hệ thống để xem chi tiết hoặc liên hệ: Tầng 8, Tòa nhà Hapro Building, Số 11B Cát Linh, phường Ô Chợ Dừa, TP. Hà Nội · Tel: (+8424) 3 9446666. Trân trọng!'},
+   {t:'sign',roles:['CÔNG TY CỔ PHẦN CHỨNG KHOÁN UP']},
+ ]},
+ 'BM-01B':{title:'EMAIL THÔNG BÁO VI PHẠM TỶ LỆ — BÁN XỬ LÝ (FORCE SELL)',sub:'Gửi khách hàng khi TLKQ giảm dưới tỷ lệ xử lý (< 30%)',type:'Word',file:'UPSC_MV-03_BM-01B_Email_ban_xu_ly.docx',secs:[
+   {t:'note',text:'Kính gửi Quý khách hàng [Họ và tên],'},
+   {t:'p',text:'Công ty Cổ phần Chứng khoán UP (UPSC) trân trọng cảm ơn Quý khách hàng đã tin tưởng và sử dụng dịch vụ của Công ty trong thời gian qua.'},
+   {t:'note',text:'Công ty Cổ phần Chứng khoán UP (UPSC) xin thông báo đến Quý khách về tình hình tỉ lệ giao dịch ký quỹ của Quý khách tại ngày dd/mm/yyyy. Do tỉ lệ ký quỹ của Quý khách giảm dưới tỉ lệ xử lý theo quy định, Quý khách vui lòng thực hiện bổ sung tài sản hoặc bán chứng khoán NGAY, cụ thể như sau:'},
+   {t:'info',label:'Thông tin tài khoản',rows:['Số tiểu khoản','Khách hàng','TLKQ','Tiền cần bổ sung','GT CK cần bổ sung']},
+   {t:'note',text:'Trường hợp Quý khách không bổ sung, UPSC sẽ thực hiện Bán giải chấp chứng khoán để đưa tài khoản về tỷ lệ theo quy định. UPSC xin thông báo để Khách hàng chủ động thực hiện nghĩa vụ công bố thông tin theo quy định của pháp luật (nếu có).'},
+   {t:'note',text:'Trường hợp có thắc mắc, xin liên hệ: Tầng 8, Tòa nhà Hapro Building, Số 11B Cát Linh, phường Ô Chợ Dừa, TP. Hà Nội · Tel: (+8424) 3 9446666. Trân trọng!'},
+   {t:'sign',roles:['CÔNG TY CỔ PHẦN CHỨNG KHOÁN UP']},
+ ]},
+ 'BM-01C':{title:'EMAIL THÔNG BÁO — NỢ QUÁ HẠN',sub:'Gửi khách hàng có khoản nợ đến hạn/quá hạn',type:'Word',file:'UPSC_MV-03_BM-01C_Email_no_qua_han.docx',secs:[
+   {t:'note',text:'Kính gửi Quý khách hàng [Họ và tên],'},
+   {t:'p',text:'Công ty Cổ phần Chứng khoán UP (UPSC) trân trọng cảm ơn Quý khách hàng đã tin tưởng và sử dụng dịch vụ của Công ty trong thời gian qua.'},
+   {t:'note',text:'Công ty Cổ phần Chứng khoán UP (UPSC) xin thông báo tài khoản của Quý khách có khoản nợ đến hạn/quá hạn tại ngày dd/mm/yyyy. Đề nghị Quý khách thực hiện thanh toán để tránh phát sinh xử lý theo quy định, cụ thể như sau:'},
+   {t:'info',label:'Thông tin khoản nợ',rows:['Số tiểu khoản','Khách hàng','Số tiền nợ đến hạn/quá hạn','Ngày đến hạn']},
+   {t:'note',text:'Trường hợp Quý khách không thanh toán, UPSC sẽ thực hiện bán xử lý/thu hồi nợ theo quy định. Liên hệ: Tầng 8, Tòa nhà Hapro Building, Số 11B Cát Linh, phường Ô Chợ Dừa, TP. Hà Nội · Tel: (+8424) 3 9446666. Trân trọng!'},
+   {t:'sign',roles:['CÔNG TY CỔ PHẦN CHỨNG KHOÁN UP']},
+ ]},
+ 'BM-01S':{title:'SMS THÔNG BÁO VI PHẠM TỶ LỆ (3 MẪU)',sub:'Tin nhắn ngắn gửi khách hàng theo từng loại vi phạm',type:'SMS',file:'UPSC_MV-03_BM-01S_SMS_thong_bao.docx',secs:[
+   {t:'note',text:'📱 Call margin: "UPSC: TK 059C…… TLKQ ..% duoi ty le duy tri 35%. QK bo sung tai san/ban CK trong 03 ngay lam viec, neu khong UPSC ban giai chap. LH MG de biet chi tiet."'},
+   {t:'note',text:'📱 Force sell: "UPSC: TK 059C…… TLKQ ..% duoi ty le xu ly 30%. QK bo sung NGAY, UPSC se ban giai chap dua TK ve ty le quy dinh."'},
+   {t:'note',text:'📱 Nợ quá hạn: "UPSC: TK 059C…… co no den han/qua han …d ngay dd/mm. De nghi QK thanh toan, UPSC xu ly theo quy dinh."'},
+ ]},
+ 'BM-02':{title:'THÔNG BÁO ĐVKD/MG/CTV — DANH SÁCH TÀI KHOẢN VI PHẠM',sub:'P.QTRR gửi chính thức qua email + chat nội bộ (ngay cuối ngày)',type:'Word',file:'UPSC_MV-03_BM-02_Thong_bao_MG.docx',secs:[
+   {t:'note',text:'1. Các tài khoản vi phạm tỷ lệ duy trì — "Dear Anh/Chị, Phòng QTRR thông báo các tài khoản vi phạm tỷ lệ duy trì. Các tài khoản không đảm bảo tỷ lệ sau 03 ngày gọi call, Công ty sẽ bán giải chấp về tỷ lệ theo yêu cầu của UPSC (lưu ý giá bán giải chấp ATO/ATC hoặc giá sàn). Anh/Chị vui lòng báo cho KH mình quản lý theo danh sách dưới đây:"'},
+   {t:'table',label:'DS vi phạm tỷ lệ duy trì',head:['Số TK lưu ký','Số tiểu khoản','Tên khách hàng','TL thực tế','TL duy trì','Môi giới'],rows:[['059C111111','06','Nguyễn Văn A','','35%','']]},
+   {t:'note',text:'2. Các tài khoản vi phạm tỷ lệ xử lý / sau 03 ngày gọi call — "Dear Anh/Chị, Phòng QTRR thông báo các tài khoản vi phạm tỷ lệ xử lý và tỷ lệ duy trì sau 03 ngày gọi call. UPSC sẽ bán giải chấp về tỷ lệ theo yêu cầu (lưu ý giá bán giải chấp ATO/ATC hoặc giá sàn). Anh/Chị vui lòng báo cho KH mình quản lý theo danh sách dưới đây:"'},
+   {t:'table',label:'DS vi phạm tỷ lệ xử lý',head:['Số TK lưu ký','Số tiểu khoản','Tên khách hàng','TL thực tế','TL yêu cầu','Môi giới'],rows:[['059C111111','10','Nguyễn Văn A','','30%','']]},
+   {t:'note',text:'3. Danh sách tài khoản có nợ quá hạn cần xử lý (kèm số tiền & ngày đến hạn). Trân trọng!'},
+   {t:'sign',roles:['PHÒNG QUẢN TRỊ RỦI RO']},
+ ]},
+ 'BM-03':{title:'BÁO CÁO KẾT QUẢ BÁN GIẢI CHẤP GỬI SỞ / UBCK',sub:'Người nội bộ / người liên quan / cổ đông lớn · song ngữ Việt–Anh',type:'Word',file:'UPSC_MV-03_BM-03_Bao_cao_So_UBCK.docx',secs:[
+   {t:'note',text:'BÁO CÁO (v/v Bán giải chấp chứng khoán ký quỹ của Khách hàng là Người nội bộ / Người có liên quan của Người nội bộ / cổ đông lớn). Số: …/2026/BC/QTRR/UPSC.'},
+   {t:'note',text:'Kính gửi / To: Ủy ban Chứng khoán Nhà nước (SSC); Sở Giao dịch chứng khoán Việt Nam (VNX); Sở GDCK TP. HCM (HSX); Sở GDCK Hà Nội (HNX).'},
+   {t:'note',text:'Công ty Cổ phần Chứng khoán UP (UPSC) thông báo kết quả về việc bán giải chấp chứng khoán ký quỹ của Khách hàng là Người nội bộ, người có liên quan của người nội bộ, cổ đông lớn tại Công ty …, Mã chứng khoán: …, như sau:'},
+   {t:'info',label:'Nội dung báo cáo / Report content',rows:['Họ và tên / Name','Chức vụ & mối quan hệ với công ty đại chúng','Tài khoản giao dịch / Trading account','Mã chứng khoán bán giải chấp / Stock code','Số lượng bán khớp / Matched shares','Tổng giá trị giải chấp / Sum (đồng)','Thời điểm bán / Forced sale date','Phương thức giao dịch / Method','Link CBTT trên website UPSC / Disclosure link']},
+   {t:'note',text:'Công ty Cổ phần Chứng khoán UP xin thông báo đến UBCKNN, các Sở giao dịch Chứng khoán, Quý Khách hàng để biết thông tin. Trân trọng!'},
+   {t:'note',text:'Báo cáo chậm nhất vào cuối ngày giao dịch (hoặc ngày dự kiến GD), kể cả khi không thực hiện được / không bán được giải chấp. Nơi nhận: Như kính gửi; Lưu HC.'},
+   {t:'sign',roles:['TỔNG GIÁM ĐỐC / General Director']},
+ ]},
+ 'BM-05':{title:'BÁO CÁO GỬI BAN LÃNH ĐẠO — XỬ LÝ TÀI KHOẢN & NỢ XẤU (HÀNG NGÀY) 🟡',sub:'Excel — chỉ số tổng quan + bảng chi tiết TK đã xử lý; trình BLĐ ngay trong ngày bán',type:'Excel',file:'UPSC_MV-03_BM-05_Bao_cao_BLD_no_xau.xlsx',secs:[
+   {t:'note',text:'Lập & trình Ban lãnh đạo NGAY TRONG NGÀY bán để có phương án chỉ đạo. Gồm phần CHỈ SỐ TỔNG QUAN, sau đó là BẢNG CHI TIẾT các tài khoản đã xử lý.'},
+   {t:'table',label:'1. Chỉ số tổng quan (ngày dd/mm/yyyy)',head:['Chỉ tiêu','Giá trị'],rows:[['Số TK vi phạm','—'],['— Trong đó: Call margin / Bán xử lý','— / —'],['Tổng dư nợ (đồng)','—'],['Tổng tài sản (TS tính ký quỹ, đồng)','—'],['Số TK đã bán xử lý trong ngày','—'],['Giá trị đã bán xử lý (đồng)','—'],['Số TK còn thiếu hụt / nguy cơ nợ xấu','—'],['Giá trị thiếu hụt / nợ xấu (đồng)','—']]},
+   {t:'table',label:'2. Chi tiết các tài khoản đã xử lý',head:['Số TK','Khách hàng','Dư nợ','Tài sản','Đã bán trong ngày','Còn lại / Thiếu hụt','Nhóm nợ','Đề xuất / Chỉ đạo'],rows:[['059C……','Nguyễn Văn A','','','','=','','']]},
+   {t:'note',text:'Nhóm nợ: đủ tiêu chuẩn / cần chú ý / dưới chuẩn / nghi ngờ / có khả năng mất vốn. BLĐ cho ý kiến chỉ đạo xử lý cho ngày tiếp theo; theo dõi & báo cáo cho đến khi tất toán.'},
+ ]},
+ 'TB-NB1':{title:'THÔNG BÁO — DỰ KIẾN BÁN GIẢI CHẤP (NGƯỜI NỘI BỘ)',sub:'V/v: Dự kiến bán giải chấp chứng khoán của người nội bộ · CBTT trước khi bán',type:'Word',file:'UPSC_MV-03_TB-NB1_Du_kien_ban_nguoi_noi_bo.docx',secs:[
+   {t:'note',text:'Công ty Chứng khoán UP (UPSC) trân trọng thông báo: Căn cứ hợp đồng giao dịch ký quỹ và quy định quản trị rủi ro của Công ty, do tài khoản của khách hàng không đảm bảo tỷ lệ ký quỹ theo quy định, Công ty dự kiến thực hiện bán giải chấp chứng khoán với thông tin như sau:'},
+   {t:'info',label:'Thông tin',rows:['Họ và tên khách hàng (người nội bộ)','Chức vụ tại tổ chức niêm yết','Mã chứng khoán','Số lượng dự kiến bán giải chấp','Thời gian dự kiến thực hiện (từ ngày … đến ngày …)']},
+   {t:'note',text:'Việc bán giải chấp được thực hiện nhằm đảm bảo tuân thủ quy định về giao dịch ký quỹ và kiểm soát rủi ro theo hợp đồng đã ký với khách hàng. Công ty sẽ thực hiện công bố thông tin kết quả sau khi hoàn tất giao dịch theo quy định pháp luật. Trân trọng thông báo.'},
+   {t:'sign',roles:['TỔNG GIÁM ĐỐC']},
+ ]},
+ 'TB-NB2':{title:'THÔNG BÁO — KẾT QUẢ BÁN GIẢI CHẤP (NGƯỜI NỘI BỘ)',sub:'V/v: Kết quả bán giải chấp chứng khoán của người nội bộ · CBTT sau khi bán',type:'Word',file:'UPSC_MV-03_TB-NB2_Ket_qua_ban_nguoi_noi_bo.docx',secs:[
+   {t:'note',text:'Công ty Chứng khoán UP (UPSC) trân trọng thông báo: Công ty đã thực hiện bán giải chấp chứng khoán đối với khách hàng là người nội bộ với thông tin cụ thể như sau:'},
+   {t:'info',label:'Thông tin',rows:['Họ và tên khách hàng (người nội bộ)','Chức vụ tại tổ chức niêm yết','Mã chứng khoán','Số lượng đã bán giải chấp','Thời gian thực hiện giao dịch (từ ngày … đến ngày …)','Phương thức giao dịch (khớp lệnh / thỏa thuận)']},
+   {t:'note',text:'Giao dịch bán giải chấp được thực hiện theo quy định tại khoản 3 Điều 33 Thông tư 96/2020/TT-BTC và hợp đồng giao dịch ký quỹ đã ký với khách hàng. Công ty đã thực hiện thông báo bổ sung tài sản đảm bảo theo quy định trước khi tiến hành bán giải chấp. Trân trọng thông báo.'},
+   {t:'sign',roles:['TỔNG GIÁM ĐỐC']},
+ ]},
+ 'PL-01':{title:'PHỤ LỤC 01 — BỘ TỶ LỆ CALL MARGIN & FORCE SELL',sub:'Áp dụng từ ngày … · thay đổi theo từng thời kỳ',type:'Word',file:'UPSC_MV-03_PL-01_Ty_le_call_force.docx',secs:[
+   {t:'table',label:'Tỷ lệ & yêu cầu xử lý',head:['Trạng thái','Ngưỡng TLKQ','Yêu cầu'],rows:[['Ký quỹ ban đầu','50%',''],['Ký quỹ duy trì','35%',''],['Call margin','35% > TLKQ ≥ 30%','Bổ sung trong 03 ngày làm việc'],['Force sell','< 30%','Bán giải chấp bắt buộc (bán ngay)']]},
+ ]},
+ 'PL-02':{title:'PHỤ LỤC 02 — KHUNG THỜI GIAN XỬ LÝ FORCE SELL',sub:'Mốc thời gian trong ngày · tham chiếu',type:'Word',file:'UPSC_MV-03_PL-02_Thoi_gian_xu_ly.docx',secs:[
+   {t:'table',label:'Khung thời gian',head:['Bước','Nội dung','Đơn vị','Khung giờ'],rows:[['1','Lập DS & chốt 2 danh sách','Hệ thống/QTRR','Cuối T-1 / đầu T'],['2','QTRR báo MG; MG báo KH','QTRR·MG','Ngay cuối ngày → đầu T'],['3','KH phản hồi/xử lý','MG/KH','Cuối ngày → 13h30'],['4','Bán xử lý','QTRR','10h00–14h00'],['5','Thu nợ (tự động)','Hệ thống·DVTC','15h00–16h30'],['6','Báo cáo & lưu hồ sơ','QTRR','16h30–17h30']]},
+ ]},
+ 'PL-03':{title:'PHỤ LỤC 03 — NGUYÊN TẮC BÁN GIẢI CHẤP & CÔNG THỨC 🟡',sub:'Nguyên tắc chọn mã/giá/khối lượng & công thức tính (hệ thống tự tính)',type:'Word',file:'UPSC_MV-03_PL-03_Nguyen_tac_ban.docx',secs:[
+   {t:'note',text:'1. Nguyên tắc chọn mã: ưu tiên mã tỷ lệ cho vay/tỷ trọng cao, thanh khoản tốt, ưu tiên mã đang tăng/lãi/lỗ ít.'},
+   {t:'note',text:'2. Giá bán: sàn / MP / ATO / ATC hoặc theo quyết định QTRR. 3. Khối lượng: theo giá trị cần bán & giá dự kiến; xử lý lô lẻ.'},
+   {t:'note',text:'4. Thời điểm: Call → sau 03 ngày; Force (<30%) → bán ngay. 5. Bán trong ngày & tiếp tục các ngày tiếp theo đến khi về tỷ lệ; hết DMKQ → bán TK thường.'},
+   {t:'table',label:'Công thức tính (hệ thống tự tính)',head:['Chỉ tiêu','Công thức'],rows:[['Tiền cần nộp (Call/Force)','Tỷ lệ × (TS tính ký quỹ − (Σ GT bán chờ về − Tiền bán đã ứng)) − TS ròng tính ký quỹ'],['GT chứng khoán cần bán','Min[(Nợ+Lãi); (Tổng TS ký quỹ − Tiền có thể ứng) − TS ròng/Tỷ lệ yêu cầu]'],['TLKQ sau bán','1 − (Nợ+Lãi − Tiền ứng − GT bán)/(TS ký quỹ − Tiền ứng − GT bán)']]},
+ ]},
+};
+const downArrow=(label)=>`<div class="arrow-down"><svg width="20" height="${label?40:30}"><line x1="10" y1="0" x2="10" y2="${label?28:22}" stroke="#9aa3b2" stroke-width="2"/><polygon points="5,${label?28:22} 15,${label?28:22} 10,${label?36:30}" fill="#9aa3b2"/></svg>${label?`<span class="arrow-label" style="color:#6B7280">${label}</span>`:''}</div>`;
+function renderFlow(){
+ let html='',zones=[],cur=null,z=-1;
+ FLOW.forEach(r=>{
+   if(['start','node','end'].includes(r.t)&&r.role!==cur){cur=r.role;z++;zones.push(cur);html+=`<div class="lane-marker" id="lm${z}"></div>`;}
+   if(r.t==='start'){html+=`<div class="node-start">🚀 ${r.label}</div>`;}
+   else if(r.t==='end'){html+=`<div class="node-end">🏁 ${r.label}</div>`;}
+   else if(r.t==='phase'){html+=`<div class="phase-label"><span class="phase-num">${r.num}</span>${r.label}</div>`;}
+   else if(r.t==='arrow'){html+=downArrow(r.label);}
+   else if(r.t==='node'){const s=STEPS[r.id];const gate=s.gate?`<div class="gate-badge" style="background:${C[r.role]};"><span class="gate-num">${s.gate.num}</span><span class="gate-label">Gate ${s.gate.num}: ${s.gate.label}</span></div>`:'';
+     const badge=(s.new?'🟡':'')+(s.sys?'🤖':'');const nb=badge?`<span style="position:absolute;margin-left:-8px;margin-top:-8px">${badge}</span>`:'';
+     html+=gate+`<div class="node" style="background:${C[r.role]};position:relative" data-step="${r.id}" onclick="toggleStep('${r.id}')">${nb}<span class="nlabel">${s.title}</span><span class="nsub">${s.role} · ⏱ ${s.sla}</span></div>`;}
+   else if(r.t==='diamond'){
+     html+=`<div class="diamond-wrap"><div style="position:absolute;left:-150px;top:18px;display:flex;align-items:center;gap:4px;"><div class="back-box">↩ ${r.back}<span>${r.backsub}</span></div><svg width="40" height="16"><line x1="40" y1="8" x2="8" y2="8" stroke="${C.DVTC}" stroke-width="2" stroke-dasharray="4,2"/><polygon points="8,3 8,13 0,8" fill="${C.DVTC}"/></svg></div><div class="diamond-outer" style="width:96px;height:96px;background:${r.color};"><div class="diamond-inner"><div class="dlabel">${r.label}</div></div></div><div class="arrow-down" style="margin-top:2px"><svg width="20" height="34"><line x1="10" y1="0" x2="10" y2="24" stroke="${C.green}" stroke-width="2"/><polygon points="5,24 15,24 10,32" fill="${C.green}"/></svg><span class="arrow-label" style="color:${C.green}">${r.pass}</span></div></div>`;
+   }
+ });
+ document.getElementById('flowCol').innerHTML=html;
+ document.getElementById('roleCol').innerHTML=zones.map((r,i)=>`<div class="role-cell" id="role${i}" style="border-color:${C[r]}55;color:${C[r]}">${LANE[r]}</div>`).join('');
+ syncLanes(zones.length);
+}
+function syncLanes(n){const fc=document.querySelector('.flow-col');if(!fc)return;const top0=fc.getBoundingClientRect().top;const tops=[];for(let i=0;i<n;i++){const el=document.getElementById('lm'+i);tops.push(el?el.getBoundingClientRect().top-top0:null);}const H=fc.getBoundingClientRect().height;for(let i=0;i<n;i++){const t=tops[i];const nx=(i+1<n&&tops[i+1]!=null)?tops[i+1]:H;const el=document.getElementById('role'+i);if(el&&t!=null)el.style.height=Math.max(nx-t,30)+'px';}}
+const stepListEl=document.getElementById('stepList');
+Object.entries(STEPS).forEach(([k,s])=>{const el=document.createElement('div');el.className='step-list-item';el.style.borderLeftColor=C[s.roleK];el.innerHTML=`<div><div class="sli-title">${s.new?'🟡 ':''}${s.sys?'🤖 ':''}${s.title}</div><div class="sli-role">${s.role} · ⏱ ${s.sla}</div></div><span style="color:var(--gray);font-size:16px;">›</span>`;el.addEventListener('click',()=>toggleStep(k));stepListEl.appendChild(el);});
+let activeStep=null;
+function toggleStep(k){if(activeStep===k){activeStep=null;showEmpty();unhi();}else{activeStep=k;showDetail(k);hi(k);}}
+function unhi(){document.querySelectorAll('.node[data-step]').forEach(n=>{n.style.boxShadow='0 2px 8px rgba(0,0,0,.12)';});}
+function hi(k){unhi();const el=document.querySelector(`.node[data-step="${k}"]`);if(el)el.style.boxShadow=`0 0 0 3px ${C[STEPS[k].roleK]}, 0 4px 16px rgba(0,0,0,.2)`;}
+function showEmpty(){document.getElementById('detailEmpty').style.display='';const d=document.getElementById('detailContent');d.style.display='none';d.classList.remove('active');}
+function showDetail(k){const s=STEPS[k],col=C[s.roleK];
+ const info=s.info?`<div class="info-box" style="background:${col}0D;border-color:${col}44;color:${col};">💡 ${s.info}</div>`:'';
+ const gate=s.gate?`<div style="margin-bottom:14px;"><div class="gate-badge" style="background:${col};"><span class="gate-num">${s.gate.num}</span><span class="gate-label">Gate ${s.gate.num}: ${s.gate.label}</span></div><div class="gate-note">Điểm kiểm soát — phải xác định trước khi chuyển bước</div></div>`:'';
+ const acts=s.items.map((it,i)=>`<div class="activity-item"><span class="act-num" style="background:${col};">${i+1}</span><span class="act-text">${it}</span></div>`).join('');
+ const docs=s.docs.length?`<div class="section-label">Biểu mẫu / tài liệu</div><div class="doc-list">${s.docs.map(d=>`<span class="doc-tag" style="background:${col}18;border:1px solid ${col}44;color:${col};">📋 ${d}</span>`).join('')}</div>`:'';
+ const dc=document.getElementById('detailContent');
+ dc.innerHTML=`<div class="detail-header"><div><div class="detail-title" style="color:${col};">${s.new?'🟡 ':''}${s.sys?'🤖 ':''}${s.title}</div><span class="role-tag" style="background:${col}22;border:1px solid ${col}55;color:${col};">${s.role}</span><span class="sla-tag">⏱ ${s.sla}</span></div><button class="close-btn" onclick="toggleStep('${k}')">×</button></div>`+info+gate+`<div class="section-label">Hoạt động chính</div><div class="activity-list">${acts}</div>`+docs;
+ document.getElementById('detailEmpty').style.display='none';dc.style.display='block';dc.classList.add('active');}
+document.querySelectorAll('.tab-btn').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));b.classList.add('active');document.getElementById('panel-'+b.dataset.tab).classList.add('active');document.getElementById('legend').style.display=b.dataset.tab==='flow'?'':'none';if(b.dataset.tab==='flow')requestAnimationFrame(()=>syncLanes(document.querySelectorAll('.role-cell').length));});});
+document.getElementById('phasesGrid').innerHTML=PHASES.map(p=>`<div class="phase-card" style="background:linear-gradient(160deg,#fff,${p.tint});border-color:${p.c}44;"><div class="pc-badge" style="background:${p.c};">Giai đoạn ${p.n}</div><div class="pc-title">${p.h}</div><div class="pc-duration" style="color:${p.c};">⏱ ${p.dur}</div><div class="pc-items">${p.items.map(i=>`<div class="pc-item"><span class="pc-dot" style="background:${p.c};"></span>${i}</div>`).join('')}</div>${p.docs.length?`<div class="pc-docs"><div class="pc-docs-title">Tài liệu</div>${p.docs.map(d=>`<span class="pc-doc-tag" style="background:${p.c}18;color:${p.c};">📋 ${d}</span>`).join('')}</div>`:''}</div>`).join('');
+document.getElementById('apprFlow').innerHTML=APPR.map((a,i)=>`<div class="appr-step"><div class="appr-left"><div class="appr-circle" style="background:${a.c};">${i+1}</div>${i<APPR.length-1?`<div class="appr-line" style="background:${a.c};"></div>`:''}</div><div class="appr-body"><div class="appr-step-title">${a.who}</div><div class="appr-what">${a.what}</div><ul>${a.pts.map(p=>`<li>${p}</li>`).join('')}</ul><div class="appr-confirm" style="background:${a.c}18;color:${a.c};">${a.sig}</div></div></div>`).join('');
+document.getElementById('gateList').innerHTML=GATES.map(g=>`<span class="gate-pill" style="background:${g[2]}14;border-color:${g[2]}44;color:${g[2]};"><span style="background:${g[2]};color:#fff;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;">${g[0]}</span>${g[1]}</span>`).join('');
+document.getElementById('checkList').innerHTML=CHECK.map((r,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;background:${i%2?'#fff':'#F0F0F8'};border-radius:6px;padding:8px 12px;border:1px solid var(--border);"><div style="display:flex;align-items:center;gap:8px;flex:1;"><span style="background:#1F7A4D;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;flex-shrink:0;">${i+1}</span><span style="font-size:12.5px;color:#374151;">${r[0]}</span></div><span style="background:#E0E7FF;color:#3730A3;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700;white-space:nowrap;margin-left:8px;">${r[1]}</span></div>`).join('');
+document.querySelector('#ratioTable tbody').innerHTML=RATIOS.map(r=>`<tr><td style="font-weight:700;color:#1A7B8A">${r[0]}</td><td style="font-weight:700">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+document.getElementById('ruleList').innerHTML=RULES.map((r,i)=>`<div style="display:flex;align-items:flex-start;gap:10px;background:${i%2?'#fff':'#F0F0F8'};border-radius:6px;padding:8px 12px;border:1px solid var(--border);"><span style="background:#1A7B8A;color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap">${r[0]}</span><span style="font-size:12.5px;color:#374151;line-height:1.5">${r[1]}</span></div>`).join('');
+document.getElementById('formulaBox').innerHTML=FORMULAS.map(f=>`<div style="background:#F0F0F8;border-left:4px solid #1A7B8A;border-radius:8px;padding:12px 16px;margin-bottom:10px;"><div style="font-weight:800;color:#1E3A5F;font-size:13px;margin-bottom:4px">${f.t}</div><div style="font-family:Consolas,monospace;font-size:12.5px;color:#0c4a6e;line-height:1.6">${f.f}</div></div>`).join('');
+document.querySelector('#timeTable tbody').innerHTML=TIMELINE.map(r=>`<tr><td style="font-weight:700">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="color:#C55A11;font-weight:700">${r[3]}</td></tr>`).join('');
+document.getElementById('formsGrid').innerHTML=FORMS.map(f=>`<div class="fcard fcard-link" style="cursor:pointer" onclick="openForm('${f[0]}')"><h4>${f[0]} <span style="font-size:11px;color:var(--blue);font-weight:700">👁 Xem mẫu</span></h4><div class="fc-name">${f[1]}</div><p>${f[2]}</p></div>`).join('');
+document.querySelector('#slaTable tbody').innerHTML=SLA.map(r=>`<tr><td style="font-weight:700">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="color:#C55A11;font-weight:700">${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+document.getElementById('legend').innerHTML=Object.keys(LANE).map(k=>`<div class="legend-item"><span class="leg-dot" style="background:${C[k]}"></span>${LANE[k]}</div>`).join('')+`<div class="legend-item"><span class="leg-diamond" style="background:#C55A11"></span>Gate / quyết định</div><div class="legend-item">🟡 Bổ sung · 🤖 Hệ thống tự động</div>`;
+function renderForm(s){let h='<div class="fm-org">CÔNG TY CỔ PHẦN CHỨNG KHOÁN UP (UPSC) · Quy trình MV-03</div>';h+='<div class="fm-name">'+s.title+'</div>';if(s.sub)h+='<div class="fm-sub">'+s.sub+'</div>';
+ s.secs.forEach(sec=>{if(sec.label)h+='<div class="fm-sec">'+sec.label+'</div>';
+  if(sec.t==='info'){h+='<div class="fm-info">'+sec.rows.map(r=>{const p=r.split(' = ');return '<div class="fi"><b>'+p[0]+':</b> '+(p[1]||'……………………')+'</div>';}).join('')+'</div>';}
+  else if(sec.t==='table'){h+='<table class="fm-tbl"><tr>'+sec.head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+sec.rows.map(r=>'<tr>'+r.map(c=>'<td>'+(c||'&nbsp;')+'</td>').join('')+'</tr>').join('')+'</table>';}
+  else if(sec.t==='note'){h+='<div class="fm-note">'+sec.text+'</div>';}
+  else if(sec.t==='p'){h+='<div style="font-size:13px;line-height:1.6;margin:6px 0">'+sec.text+'</div>';}
+  else if(sec.t==='sign'){h+='<div class="fm-sign">'+sec.roles.map(r=>'<div class="fs"><b>'+r+'</b><span>(Ký, ghi rõ họ tên)</span></div>').join('')+'</div>';}});
+ h+='<a class="fm-dl" href="'+s.file+'" download target="_blank">⬇ File gốc ('+s.type+')</a>';return h;}
+function openForm(code){const s=FORMSPEC[code];if(!s)return;document.getElementById('fmCode').textContent=code+' · '+s.type;document.getElementById('fmTitle').textContent=s.title;document.getElementById('fmBody').innerHTML=renderForm(s);document.getElementById('formModal').classList.add('open');}
+function closeForm(){document.getElementById('formModal').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeForm();});
+renderFlow();
+window.addEventListener('resize',()=>syncLanes(document.querySelectorAll('.role-cell').length));
+</script>
+<div class="modal-ov" id="formModal" onclick="if(event.target===this)closeForm()"><div class="modal"><div class="modal-head"><div><div class="mh-code" id="fmCode"></div><div class="mh-title" id="fmTitle"></div></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="modal-close" onclick="window.print()" title="In biểu mẫu" style="width:auto;padding:0 10px;font-size:13px;font-weight:700">🖨 In</button><button class="modal-close" onclick="closeForm()">&times;</button></div></div><div class="modal-body" id="fmBody"></div></div></div>
+</body>
+</html>
